@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taş-Kağıt-Makas Macerası</title>
+    <!-- Tailwind CSS'i CDN üzerinden yüklüyoruz -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome ikonları için CDN (Taş, Kağıt, Makas ikonları için gereklidir) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* "Inter" fontunu kullanıyoruz */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Yüksekliği en az ekran yüksekliği kadar ayarla */
+            min-height: 100vh;
+            /* Arka plan için muazzam bir degrade (gradient) */
+            background: linear-gradient(135deg, #1f2937, #111827); /* Gri-mavi koyu tonlar */
+            color: #d1d5db; /* Açık gri yazı rengi */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        /* Oyun kutusu için özel bir derinlik ve parlama efekti */
+        .game-card {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 
+                        0 10px 10px -5px rgba(0, 0, 0, 0.4);
+            transition: transform 0.3s ease-in-out;
+        }
+        .game-card:hover {
+            transform: translateY(-5px);
+        }
+
+        /* Seçim butonları için özel stil */
+        .choice-btn {
+            @apply p-6 m-2 flex flex-col items-center justify-center bg-gray-700 text-white rounded-xl text-3xl transition duration-200 ease-in-out hover:bg-indigo-600 hover:scale-105 border-2 border-gray-600;
+            width: 100px;
+            height: 100px;
+        }
+        
+        /* Skor paneli için stil */
+        .score-board {
+            @apply p-4 rounded-lg bg-gray-700/50 backdrop-blur-sm border border-gray-600 flex justify-around text-center;
+        }
+
+        /* Seçim ikonları */
+        .choice-display {
+            @apply text-5xl md:text-7xl p-4 bg-gray-900 rounded-lg shadow-inner;
+        }
+
+        /* Mesaj animasyonları için CSS */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        .animate-bounce {
+            animation: bounce 0.8s ease-in-out;
+        }
+    </style>
+</head>
+<body class="selection:bg-indigo-600 selection:text-white">
+
+    <!-- Ana Oyun Kutusu -->
+    <div id="game-container" class="game-card bg-gray-800 p-6 md:p-10 rounded-2xl max-w-lg w-full border-4 border-indigo-600/50 backdrop-blur-sm">
+        
+        <h1 class="text-3xl md:text-4xl font-bold mb-4 text-center text-indigo-400">
+            Taş-Kağıt-Makas
+        </h1>
+        <p class="text-center mb-6 text-gray-400">
+            Bilgisayara karşı oynayın. Beş turda en çok puanı toplayın!
+        </p>
+
+        <!-- Skor Paneli -->
+        <div class="score-board mb-8">
+            <div>
+                <span class="text-xs text-gray-400 block mb-1">Sen</span>
+                <span id="oyuncuSkor" class="text-3xl font-bold text-green-400">0</span>
+            </div>
+            <div>
+                <span class="text-xs text-gray-400 block mb-1">Berabere</span>
+                <span id="berabereSkor" class="text-3xl font-bold text-yellow-400">0</span>
+            </div>
+            <div>
+                <span class="text-xs text-gray-400 block mb-1">Bilgisayar</span>
+                <span id="bilgisayarSkor" class="text-3xl font-bold text-red-400">0</span>
+            </div>
+        </div>
+
+        <!-- Seçim Alanı -->
+        <div id="choices-area" class="flex justify-center mb-8">
+            <button onclick="oyna('tas')" class="choice-btn">
+                <i class="fas fa-hand-rock"></i>
+                <span class="text-xs mt-1">Taş</span>
+            </button>
+            <button onclick="oyna('kagit')" class="choice-btn">
+                <i class="fas fa-hand-paper"></i>
+                <span class="text-xs mt-1">Kağıt</span>
+            </button>
+            <button onclick="oyna('makas')" class="choice-btn">
+                <i class="fas fa-hand-scissors"></i>
+                <span class="text-xs mt-1">Makas</span>
+            </button>
+        </div>
+        
+        <!-- Sonuç Gösterimi -->
+        <div class="flex justify-around items-center mb-8 p-4 bg-gray-700 rounded-lg">
+            <div class="text-center">
+                <span class="text-sm block text-gray-400">Sen</span>
+                <div id="oyuncuSecimi" class="choice-display text-indigo-400">?</div>
+            </div>
+            <div class="text-center text-4xl font-extrabold text-indigo-300 mx-4">VS</div>
+            <div class="text-center">
+                <span class="text-sm block text-gray-400">Bilgisayar</span>
+                <div id="bilgisayarSecimi" class="choice-display text-red-400">?</div>
+            </div>
+        </div>
+
+        <!-- Tur Mesajı -->
+        <p id="mesaj" class="mt-4 text-xl text-center font-bold h-8 text-gray-300">
+            Oynamak için yukarıdan birini seçin!
+        </p>
+        
+        <!-- Oyun Bitti Mesajı ve Yeniden Başlatma -->
+        <div id="oyunBittiDiv" class="mt-6 hidden">
+            <p id="finalMesaji" class="text-2xl font-extrabold text-center mb-4"></p>
+            <button onclick="oyunuSifirla()"
+                    class="w-full py-3 px-4 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition duration-300 transform hover:scale-[1.01] focus:ring-4 focus:ring-green-500 focus:ring-opacity-50 shadow-lg shadow-green-500/50">
+                YENİ SERİ BAŞLAT
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // JavaScript Kodları - Taş Kağıt Makas Mantığı
+        
+        const secenekler = ['tas', 'kagit', 'makas'];
+        const ikonlar = {
+            'tas': '<i class="fas fa-hand-rock"></i>',
+            'kagit': '<i class="fas fa-hand-paper"></i>',
+            'makas': '<i class="fas fa-hand-scissors"></i>'
+        };
+        
+        let oyuncuSkor = 0;
+        let bilgisayarSkor = 0;
+        let berabereSkor = 0;
+        let turSayisi = 0;
+        const maxTur = 5; // Oyun 5 tur sürecek
+
+        const oyuncuSkorElementi = document.getElementById('oyuncuSkor');
+        const bilgisayarSkorElementi = document.getElementById('bilgisayarSkor');
+        const berabereSkorElementi = document.getElementById('berabereSkor');
+        const mesajElementi = document.getElementById('mesaj');
+        const oyuncuSecimiElementi = document.getElementById('oyuncuSecimi');
+        const bilgisayarSecimiElementi = document.getElementById('bilgisayarSecimi');
+        const oyunBittiDiv = document.getElementById('oyunBittiDiv');
+        const finalMesajiElementi = document.getElementById('finalMesaji');
+        // Tüm seçim butonlarını al
+        const choiceButtons = document.querySelectorAll('.choice-btn');
+
+        /**
+         * Bilgisayarın rastgele seçimini döndürür.
+         * @returns {string} 'tas', 'kagit' veya 'makas'
+         */
+        function bilgisayarSecimiYap() {
+            const randomIndex = Math.floor(Math.random() * secenekler.length);
+            return secenekler[randomIndex];
+        }
+
+        /**
+         * Turun kazananını belirler ve skoru günceller.
+         * @param {string} oyuncuSecimi - Oyuncunun seçimi.
+         * @param {string} bilgisayarSecimi - Bilgisayarın seçimi.
+         * @returns {string} 'oyuncu', 'bilgisayar' veya 'berabere'
+         */
+        function turuKazananiBelirle(oyuncuSecimi, bilgisayarSecimi) {
+            if (oyuncuSecimi === bilgisayarSecimi) {
+                return 'berabere';
+            }
+            if (
+                (oyuncuSecimi === 'tas' && bilgisayarSecimi === 'makas') ||
+                (oyuncuSecimi === 'kagit' && bilgisayarSecimi === 'tas') ||
+                (oyuncuSecimi === 'makas' && bilgisayarSecimi === 'kagit')
+            ) {
+                return 'oyuncu';
+            }
+            return 'bilgisayar';
+        }
+
+        /**
+         * Oyuncunun seçimi ile bir tur oynar.
+         * @param {string} oyuncuSecimi - Oyuncunun seçimi.
+         */
+        function oyna(oyuncuSecimi) {
+            if (turSayisi >= maxTur) {
+                return; // Oyun bittiyse oynamayı engelle
+            }
+
+            const bilgisayarSecimi = bilgisayarSecimiYap();
+            const kazanan = turuKazananiBelirle(oyuncuSecimi, bilgisayarSecimi);
+            
+            turSayisi++;
+
+            // Seçimleri Ekranda Göster
+            oyuncuSecimiElementi.innerHTML = ikonlar[oyuncuSecimi];
+            bilgisayarSecimiElementi.innerHTML = ikonlar[bilgisayarSecimi];
+            
+            // Sonuç ve Skor Güncelleme
+            let sonucMesaji;
+            if (kazanan === 'oyuncu') {
+                oyuncuSkor++;
+                sonucMesaji = "SEN KAZANDIN! " + oyuncuSecimi.toUpperCase() + " " + bilgisayarSecimi.toUpperCase() + "'ı yendi.";
+                // CSS animasyonu ekle
+                mesajElementi.className = 'mt-4 text-xl text-center font-bold text-green-400 animate-bounce';
+            } else if (kazanan === 'bilgisayar') {
+                bilgisayarSkor++;
+                sonucMesaji = "BİLGİSAYAR KAZANDI! " + bilgisayarSecimi.toUpperCase() + " " + oyuncuSecimi.toUpperCase() + "'ı yendi.";
+                // CSS animasyonu ekle
+                mesajElementi.className = 'mt-4 text-xl text-center font-bold text-red-400 animate-shake';
+            } else {
+                berabereSkor++;
+                sonucMesaji = "BERABERE! İkiniz de " + oyuncuSecimi.toUpperCase() + " seçtiniz.";
+                mesajElementi.className = 'mt-4 text-xl text-center font-bold text-yellow-400';
+            }
+
+            // Skoru Güncelle
+            oyuncuSkorElementi.textContent = oyuncuSkor;
+            bilgisayarSkorElementi.textContent = bilgisayarSkor;
+            berabereSkorElementi.textContent = berabereSkor;
+
+            // Tur ve Mesajı Güncelle
+            mesajElementi.textContent = `(${turSayisi}/${maxTur} Tur) | ${sonucMesaji}`;
+            
+            // Oyun Bitti Kontrolü
+            if (turSayisi >= maxTur) {
+                // 1 saniye sonra bitiş ekranını göster
+                setTimeout(oyunuBitir, 1000); 
+            }
+        }
+        
+        /**
+         * Oyun serisini bitirir ve final mesajını gösterir.
+         */
+        function oyunuBitir() {
+            let finalMesajiText;
+            let finalMesajiClass;
+            
+            if (oyuncuSkor > bilgisayarSkor) {
+                finalMesajiText = "SERİYİ KAZANDIN! Tebrikler!";
+                finalMesajiClass = "text-green-400";
+            } else if (bilgisayarSkor > oyuncuSkor) {
+                finalMesajiText = "SERİYİ KAYBETTİN! Bir daha dene.";
+                finalMesajiClass = "text-red-400";
+            } else {
+                finalMesajiText = "SERİ BERABERE! İyi mücadele.";
+                finalMesajiClass = "text-yellow-400";
+            }
+
+            finalMesajiElementi.textContent = finalMesajiText;
+            finalMesajiElementi.className = `text-2xl font-extrabold text-center mb-4 ${finalMesajiClass}`;
+            oyunBittiDiv.classList.remove('hidden');
+            
+            // Butonları devre dışı bırak
+            choiceButtons.forEach(btn => btn.disabled = true);
+        }
+
+        /**
+         * Skoru ve tur sayısını sıfırlar, oyunu yeniden başlatır.
+         */
+        function oyunuSifirla() {
+            oyuncuSkor = 0;
+            bilgisayarSkor = 0;
+            berabereSkor = 0;
+            turSayisi = 0;
+
+            oyuncuSkorElementi.textContent = '0';
+            bilgisayarSkorElementi.textContent = '0';
+            berabereSkorElementi.textContent = '0';
+            
+            oyuncuSecimiElementi.innerHTML = '?';
+            bilgisayarSecimiElementi.innerHTML = '?';
+
+            mesajElementi.textContent = "Oynamak için yukarıdan birini seçin!";
+            // Mesajın sınıfını başlangıç durumuna getir
+            mesajElementi.className = 'mt-4 text-xl text-center font-bold h-8 text-gray-300'; 
+
+            oyunBittiDiv.classList.add('hidden');
+            
+            // Butonları tekrar etkinleştir
+            choiceButtons.forEach(btn => btn.disabled = false);
+        }
+        
+        // Sayfa yüklendiğinde oyunu sıfırla (başlat)
+        window.onload = oyunuSifirla;
+        
+    </script>
+</body>
+</html>
